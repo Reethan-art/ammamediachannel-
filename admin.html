@@ -290,6 +290,15 @@ details li{margin-bottom:6px}
   function setStatus(text,cls){
     var el=$('#status');el.textContent=text;el.className='pill'+(cls?' '+cls:'');
   }
+  function publishError(e){
+    var m=e&&e.message?e.message:'Unknown error';
+    if(e&&e.status===401)return 'GitHub rejected the token (401). It may be expired or revoked. Create a new token and reconnect.';
+    if(e&&e.status===403)return 'GitHub refused the write (403). The token needs Contents: Read and write for this repository. Edit the token permissions, then reconnect.';
+    if(e&&e.status===404)return 'Repository or file not found (404). Check that the token has access to Reethan-art/ammamediachannel-.';
+    if(e&&e.status===409)return 'content.json changed on GitHub since this page loaded. Click Reload from GitHub, then apply your edits again.';
+    if(e&&e.status===422)return 'GitHub rejected the commit (422). Click Reload from GitHub and try again.';
+    return 'Publish failed: '+m;
+  }
   function setSyncState(text,cls){
     var el=$('#syncState');el.textContent=text;el.className='pill'+(cls?' '+cls:'');
   }
@@ -589,12 +598,11 @@ details li{margin-bottom:6px}
       toast('Published. The live site updates in about a minute.');
       pollPages(res.commit.sha);
     }catch(e){
-      if(e.status===409){
-        $('#publishMsg').textContent='content.json changed on GitHub since you loaded it. Click Reload from GitHub, then apply your edits again.';
-      }else{
-        $('#publishMsg').textContent='Publish failed: '+e.message;
-      }
-      toast('Publish failed.');
+      var msg=publishError(e);
+      $('#publishMsg').textContent=msg;
+      toast(msg);
+      var panel=$('#publishMsg').closest('.panel');
+      if(panel)panel.scrollIntoView({behavior:'smooth',block:'center'});
     }finally{
       state.busy=false;
       $('#publishBtn').textContent='Publish to GitHub';
