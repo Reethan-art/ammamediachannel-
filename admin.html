@@ -672,12 +672,16 @@ details li{margin-bottom:6px}
       toast('Sync started.');
       setTimeout(loadWorkflowStatus,8000);
     }catch(e){
-      if(e.status===403||e.status===404){
-        $('#syncMsg').textContent='The token needs Actions: Read and write to start a sync. Or run it from the Actions tab.';
+      if(e.status===403){
+        $('#syncMsg').textContent='The token needs Actions: Read and write to start a sync. Edit the token permissions, reconnect, then try again. Or run it from the Actions tab.';
+        toast('Sync needs the token\u2019s Actions: Read and write permission.');
+      }else if(e.status===404){
+        $('#syncMsg').textContent='The update-stats workflow was not found. Push the repository once, then reload this page.';
+        toast('Sync workflow not found.');
       }else{
         $('#syncMsg').textContent='Could not start sync: '+e.message;
+        toast('Sync failed: '+e.message);
       }
-      toast('Sync could not start.');
     }finally{
       btn.disabled=false;btn.textContent='Sync now';
     }
