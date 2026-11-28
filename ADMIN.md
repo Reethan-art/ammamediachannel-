@@ -41,6 +41,8 @@ The workflow runs every 6 hours, reads the live subscriber and video counts, upd
 
 Without the secret, the workflow skips quietly. You can still edit the numbers by hand in the admin page.
 
+GitHub pauses scheduled workflows after 60 days without repository activity. Publishing from the admin page counts as activity; if the schedule ever stops, open the Actions tab and enable it again.
+
 ## Daily use
 
 1. Open the admin page.
