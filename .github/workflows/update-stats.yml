@@ -17,30 +17,28 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Read live counts from YouTube
+      # This workflow intentionally uses no marketplace actions.
+      # The repository policy only allows actions owned by Reethan-art,
+      # so checkout and setup-node are replaced with plain shell commands.
+      - name: Read live counts, commit and push
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
-        run: node scripts/update-stats.mjs
-
-      - name: Commit and push if changed
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          git clone --depth 1 "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          node scripts/update-stats.mjs
+
           git add content.json
           if git diff --cached --quiet; then
             echo "No stats changes."
             exit 0
           fi
+
           git commit -m "Auto-update YouTube subscriber counts"
           for i in 1 2 3; do
             if git push origin HEAD:main; then
