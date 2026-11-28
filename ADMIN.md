@@ -60,6 +60,9 @@ GitHub pauses scheduled workflows after 60 days without repository activity. Pub
 ## Troubleshooting
 
 - **"Publish failed: 409"** — `content.json` changed on GitHub since the page loaded. Click **Reload from GitHub**, then re-apply the edit.
+- **"Publish failed: 403"** — the token is read-only or cannot write to this repository. Edit the token: **Repository access → Only select repositories → `ammamediachannel-`**, then **Permissions → Contents: Read and write**. A token limited to "Public repositories (read-only)" can open the admin page but cannot publish. Reconnect after saving the token.
+- **"Publish failed: 401"** — the token expired or was revoked. Create a new token and reconnect.
+- **"Publish failed: 404"** — the token cannot see the repository. Check that it has access to `ammamediachannel-` and try again.
 - **"Sync now" says the token needs Actions permission** — add **Actions: Read and write** to the token, or run the workflow from the Actions tab.
 - **Counts did not change after a sync** — open the Actions tab and check the latest **Update YouTube stats** run. The usual cause is a missing or restricted `YT_API_KEY`.
 - **The site still shows old data** — wait for the Pages build to finish, then hard-refresh (`Ctrl + F5`). GitHub Pages can cache for a few minutes.
