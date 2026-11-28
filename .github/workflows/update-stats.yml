@@ -1,0 +1,54 @@
+name: Update YouTube stats
+
+on:
+  schedule:
+    # Every 6 hours. GitHub may delay scheduled runs by a few minutes.
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-youtube-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Read live counts from YouTube
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: node scripts/update-stats.mjs
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content.json
+          if git diff --cached --quiet; then
+            echo "No stats changes."
+            exit 0
+          fi
+          git commit -m "Auto-update YouTube subscriber counts"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Pushed updated stats."
+              exit 0
+            fi
+            echo "Push failed; rebasing on the latest main and retrying..."
+            git pull --rebase origin main
+          done
+          echo "Could not push after 3 attempts."
+          exit 1
