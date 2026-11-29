@@ -723,7 +723,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
   <div class="wrap">
     <div class="sec-head">
       <span class="tag">Release schedule</span>
-      <h2>New long videos every Wednesday and Sunday at 2:00 PM.</h2>
+      <h2 id="sched-title">New long videos every Wednesday and Sunday at 2:00 PM.</h2>
       <p>A mystery clip drops daily as a Short, so there is something to watch every day of the week.</p>
     </div>
     <div class="sched">
@@ -741,7 +741,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
       <div class="right-col">
         <div>
           <div class="week" id="week"></div>
-          <div class="legend"><span><i style="background:var(--blood)"></i>Long video, 2:00 PM</span><span><i style="background:var(--ink-3);border:1px solid var(--line)"></i>Daily Short</span></div>
+          <div class="legend"><span><i style="background:var(--blood)"></i><span id="sched-legend">Long video, 2:00 PM</span></span><span><i style="background:var(--ink-3);border:1px solid var(--line)"></i>Daily Short</span></div>
         </div>
         <div class="shorts">
           <h3>Daily mystery clips</h3>
@@ -806,7 +806,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
         <span class="tag">The channel</span>
         <h3>Original, never recycled</h3>
         <p>Paranormal fiction, mystery thrillers and horror skits, all made in-house. Two long videos a week and a daily Short.</p>
-        <div class="roles"><span>Wed 2:00 PM</span><span>Sun 2:00 PM</span><span>Daily Shorts</span></div>
+        <div class="roles" id="sched-roles"><span>Wed 2:00 PM</span><span>Sun 2:00 PM</span><span>Daily Shorts</span></div>
       </div>
     </div>
   </div>
@@ -848,10 +848,13 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
   var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ticker */
-  var words=['HORROR SKITS','PARANORMAL FICTION','MYSTERY THRILLERS','DAILY SHORTS','WEDNESDAY 2:00 PM','SUNDAY 2:00 PM'];
-  var t=words.map(function(w){return w+'<span>&#9670;</span>'}).join('');
-  $('#ticker').innerHTML=t+t+t+t;
+  /* ticker (rebuilt by the schedule when content.json loads) */
+  function renderTicker(extra){
+    var words=['HORROR SKITS','PARANORMAL FICTION','MYSTERY THRILLERS','DAILY SHORTS'].concat(extra);
+    var t=words.map(function(w){return w+'<span>&#9670;</span>'}).join('');
+    $('#ticker').innerHTML=t+t+t+t;
+  }
+  renderTicker(['WEDNESDAY 2:00 PM','SUNDAY 2:00 PM']);
 
   /* flashlight + eyes */
   var hero=$('#top'),dark=$('#dark'),eyesBox=$('#eyes');
@@ -937,38 +940,70 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
     });
   });
 
-  /* schedule (channel times shown as IST) */
+  /* schedule (channel times shown as IST; time and days come from content.json via window.applySchedule) */
   var IST=5.5*3600e3;
+  var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var fullNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var sched={h:14,m:0,days:[3,0]};
+  var drop=null,tickTimer=null;
+  function pad(n){return n<10?'0'+n:''+n}
+  function fmt12(h,m){return (h%12||12)+':'+pad(m)+' '+(h<12?'AM':'PM')}
+  function joinDays(list){
+    if(list.length<2)return list.join('');
+    return list.slice(0,-1).join(', ')+' and '+list[list.length-1];
+  }
   function nextDrop(){
     var now=Date.now(),t=new Date(now+IST);
     for(var i=0;i<9;i++){
-      var c=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()+i,14,0,0));
+      var c=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate()+i,sched.h,sched.m,0));
       var dow=c.getUTCDay();
-      if((dow===3||dow===0)&&c.getTime()-IST>now)return {at:c.getTime()-IST,dow:dow};
+      if(sched.days.indexOf(dow)>=0&&c.getTime()-IST>now)return {at:c.getTime()-IST,dow:dow};
     }
   }
-  var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  var todayIST=new Date(Date.now()+IST).getUTCDay();
-  $('#week').innerHTML=[1,2,3,4,5,6,0].map(function(d){
-    var long=d===3||d===0;
-    return '<div class="day'+(long?' long':'')+(d===todayIST?' today':'')+'">'+names[d]+'<span>'+(long?'2:00 PM':'Short')+'</span></div>';
-  }).join('');
-  var drop=nextDrop();
-  function pad(n){return n<10?'0'+n:''+n}
   function tick(){
     var ms=Math.max(0,drop.at-Date.now());
-    if(ms===0){drop=nextDrop();ms=drop.at-Date.now()}
+    if(ms===0){drop=nextDrop();renderNextLine();ms=drop.at-Date.now()}
     var s=Math.floor(ms/1000);
     $('#cd-d').textContent=Math.floor(s/86400);
     $('#cd-h').textContent=pad(Math.floor(s%86400/3600));
     $('#cd-m').textContent=pad(Math.floor(s%3600/60));
     $('#cd-s').textContent=pad(s%60);
   }
-  var dn=drop.dow===3?'Wednesday':'Sunday';
-  var local='';
-  try{local=new Date(drop.at).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}catch(e){}
-  $('#nextline').innerHTML='Next up: <strong>'+dn+' at 2:00 PM IST</strong>'+(local?' &middot; your time: '+local:'');
-  tick();setInterval(tick,1000);
+  function renderNextLine(){
+    var local='';
+    try{local=new Date(drop.at).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})}catch(e){}
+    $('#nextline').innerHTML='Next up: <strong>'+fullNames[drop.dow]+' at '+fmt12(sched.h,sched.m)+' IST</strong>'+(local?' &middot; your time: '+local:'');
+  }
+  function renderSchedule(){
+    var time=fmt12(sched.h,sched.m);
+    var order=[1,2,3,4,5,6,0];
+    var days=order.filter(function(d){return sched.days.indexOf(d)>=0});
+    var todayIST=new Date(Date.now()+IST).getUTCDay();
+    $('#week').innerHTML=order.map(function(d){
+      var long=sched.days.indexOf(d)>=0;
+      return '<div class="day'+(long?' long':'')+(d===todayIST?' today':'')+'">'+names[d]+'<span>'+(long?time:'Short')+'</span></div>';
+    }).join('');
+    var title=$('#sched-title');
+    if(title)title.textContent='New long videos every '+joinDays(days.map(function(d){return fullNames[d]}))+' at '+time+'.';
+    var legend=$('#sched-legend');
+    if(legend)legend.textContent='Long video, '+time;
+    var roles=$('#sched-roles');
+    if(roles)roles.innerHTML=days.map(function(d){return '<span>'+names[d]+' '+time+'</span>'}).join('')+'<span>Daily Shorts</span>';
+    renderTicker(days.map(function(d){return fullNames[d].toUpperCase()+' '+time}));
+    drop=nextDrop();
+    renderNextLine();
+    tick();
+    if(!tickTimer)tickTimer=setInterval(tick,1000);
+  }
+  window.applySchedule=function(cfg){
+    if(!cfg)return;
+    var m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(cfg.time||'');
+    var days=Array.isArray(cfg.days)?cfg.days.map(Number).filter(function(d){return d>=0&&d<=6}):[];
+    if(!m||!days.length)return;
+    sched={h:Number(m[1]),m:Number(m[2]),days:days};
+    renderSchedule();
+  };
+  renderSchedule();
 
   /* quiz */
   var Q=[
@@ -1308,6 +1343,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
       if(bar&&txt){txt.textContent=d.announcement.trim();bar.hidden=false}
     }
     renderVideos(d.videos);
+    if(window.applySchedule)window.applySchedule(d.schedule);
   }
   if(!window.fetch)return;
   fetch('content.json?v='+Date.now(),{cache:'no-store'}).then(function(r){

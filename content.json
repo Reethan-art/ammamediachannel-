@@ -114,5 +114,12 @@
       "claimed": false,
       "recommendedTitle": ""
     }
-  ]
+  ],
+  "schedule": {
+    "time": "14:00",
+    "days": [
+      3,
+      0
+    ]
+  }
 }
