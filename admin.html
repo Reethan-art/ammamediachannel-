@@ -106,6 +106,9 @@ details li{margin-bottom:6px}
 .check{display:flex;align-items:flex-start;gap:9px;font-size:.9rem;letter-spacing:0;text-transform:none;color:var(--bone)}
 .check input{width:16px;height:16px;flex:none;margin:3px 0 0;accent-color:var(--candle)}
 .claim-box label:not(.check){font-size:.72rem}
+.sched-grid{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:18px;align-items:start}
+.days{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:6px}
+@media (max-width:640px){.sched-grid{grid-template-columns:1fr}}
 .video-thumb.ph{display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--candle);background:linear-gradient(135deg,var(--ink-3),var(--ink))}
 .video-info .claim-badge{display:inline-block;width:max-content;margin-top:3px;padding:2px 7px;border:1px solid rgba(196,40,58,.55);background:rgba(196,40,58,.12);color:#f0a6b0;font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;text-transform:uppercase}
 .form-actions{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
@@ -247,6 +250,23 @@ details li{margin-bottom:6px}
           <span class="note" id="videoMsg"></span>
         </div>
       </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><span class="tag">Site text</span><h2>Release schedule</h2></div>
+        <span class="hint">Sets the countdown, the weekly calendar and the schedule headline on the site. Times are in IST.</span>
+      </div>
+      <div class="sched-grid">
+        <label>Release time (IST)
+          <input id="schedTime" type="time" step="300" required>
+        </label>
+        <div>
+          <span class="tag" style="display:block;margin-bottom:4px">Long video days</span>
+          <div class="days" id="schedDays"></div>
+        </div>
+      </div>
+      <p class="preview-line" id="schedPreview" style="margin-top:12px"></p>
     </section>
 
     <section class="panel">
@@ -458,9 +478,46 @@ details li{margin-bottom:6px}
       };
     }).filter(Boolean);
     data.announcement=typeof data.announcement==='string'?data.announcement:'';
+    data.schedule=normalizeSchedule(data.schedule);
     data.updated=data.updated||new Date().toISOString().slice(0,10);
     data.version=Number(data.version)||1;
     return data;
+  }
+
+  var DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function normalizeSchedule(s){
+    s=s||{};
+    var time=/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)?s.time:'14:00';
+    var days=Array.isArray(s.days)?s.days.map(Number).filter(function(d){return d>=0&&d<=6&&d===Math.floor(d)}):[3,0];
+    days=days.filter(function(d,i){return days.indexOf(d)===i});
+    if(!days.length)days=[3,0];
+    days.sort(function(a,b){return ((a+6)%7)-((b+6)%7)});
+    return {time:time,days:days};
+  }
+  function fmtTime12(t){
+    var p=t.split(':'),h=Number(p[0]),m=p[1];
+    return (h%12||12)+':'+m+' '+(h<12?'AM':'PM');
+  }
+  function joinDays(days){
+    var n=days.map(function(d){return DAY_NAMES[d]});
+    if(n.length<2)return n.join('');
+    return n.slice(0,-1).join(', ')+' and '+n[n.length-1];
+  }
+  function renderSchedule(){
+    var s=state.content.schedule;
+    $('#schedTime').value=s.time;
+    var box=$('#schedDays');box.textContent='';
+    [1,2,3,4,5,6,0].forEach(function(d){
+      var l=document.createElement('label');l.className='check';
+      var c=document.createElement('input');c.type='checkbox';c.value=d;c.checked=s.days.indexOf(d)>=0;
+      l.appendChild(c);l.appendChild(document.createTextNode(' '+DAY_NAMES[d]));
+      box.appendChild(l);
+    });
+    updateSchedPreview();
+  }
+  function updateSchedPreview(){
+    var s=state.content.schedule;
+    $('#schedPreview').textContent='Site will show: New long videos every '+joinDays(s.days)+' at '+fmtTime12(s.time)+'.';
   }
 
   function isDirty(){return !!state.content&&JSON.stringify(state.content)!==state.original}
@@ -544,7 +601,7 @@ details li{margin-bottom:6px}
   }
 
   function renderAll(){
-    renderStats();renderVideos();
+    renderStats();renderVideos();renderSchedule();
     $('#announcement').value=state.content.announcement||'';
     refreshDirty();
   }
@@ -907,6 +964,18 @@ details li{margin-bottom:6px}
       toast('Video added. Publish to make it live.');
     }
     resetForm();renderVideos();refreshDirty();
+  });
+
+  $('#schedTime').addEventListener('change',function(){
+    if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(this.value)){this.value=state.content.schedule.time;return}
+    state.content.schedule.time=this.value;
+    updateSchedPreview();refreshDirty();
+  });
+  $('#schedDays').addEventListener('change',function(e){
+    var picked=$$('input',this).filter(function(c){return c.checked}).map(function(c){return Number(c.value)});
+    if(!picked.length){e.target.checked=true;toast('Keep at least one long-video day.');return}
+    state.content.schedule.days=normalizeSchedule({time:state.content.schedule.time,days:picked}).days;
+    updateSchedPreview();refreshDirty();
   });
 
   $('#announcement').addEventListener('input',function(){

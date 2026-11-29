@@ -10,6 +10,7 @@ It is marked `noindex`. It can only save with a GitHub token, so visitors cannot
 
 - **Subscriber and video counts** for Amma Media Channel and S K RAM. One edit updates the hero stats, the two channel cards, and the Follow section.
 - **Latest videos** from YouTube, Facebook and Instagram. The public site shows one grid with platform tabs: **All**, **YouTube**, **Facebook**, **Instagram**.
+- **Release schedule**: the release time (IST) and which days get a long video. This updates the countdown, the weekly calendar, the schedule headline and the ticker.
 - **Announcement bar**: optional text under the header. Leave it empty to hide it.
 - **Publish**: commits `content.json` to GitHub. GitHub Pages rebuilds in about a minute.
 
