@@ -96,8 +96,18 @@ details li{margin-bottom:6px}
 .url-row{display:flex;gap:8px}
 .url-row input{flex:1}
 .preview{display:flex;gap:12px;align-items:center;margin-top:14px;background:var(--ink);border:1px solid var(--line);padding:10px;font-size:.82rem;color:var(--bone-dim)}
-.preview img{width:120px;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--line);flex:none}
+.preview-media{width:120px;flex:none;aspect-ratio:16/9;position:relative;display:flex;align-items:center;justify-content:center;background:var(--ink-3);border:1px solid var(--line);overflow:hidden}
+.preview-media img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-media span{font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--candle);text-align:center;padding:8px}
 .preview b{display:block;color:var(--bone);font-size:.9rem}
+.mini-link{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;color:var(--candle);text-decoration:none;border-bottom:1px solid rgba(224,176,79,.45)}
+.mini-link:hover{color:var(--bone);border-color:var(--bone)}
+.claim-box{background:rgba(196,40,58,.06);border:1px solid rgba(196,40,58,.42);padding:14px;display:grid;gap:10px}
+.check{display:flex;align-items:flex-start;gap:9px;font-size:.9rem;letter-spacing:0;text-transform:none;color:var(--bone)}
+.check input{width:16px;height:16px;flex:none;margin:3px 0 0;accent-color:var(--candle)}
+.claim-box label:not(.check){font-size:.72rem}
+.video-thumb.ph{display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--candle);background:linear-gradient(135deg,var(--ink-3),var(--ink))}
+.video-info .claim-badge{display:inline-block;width:max-content;margin-top:3px;padding:2px 7px;border:1px solid rgba(196,40,58,.55);background:rgba(196,40,58,.12);color:#f0a6b0;font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;text-transform:uppercase}
 .form-actions{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
 .sync-row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);z-index:50;background:var(--bone);color:var(--ink);padding:10px 18px;border-radius:3px;font-size:.88rem;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
@@ -171,7 +181,7 @@ details li{margin-bottom:6px}
     <section class="panel">
       <div class="panel-head">
         <div><span class="tag">Content</span><h2>Latest videos</h2></div>
-        <span class="hint">Paste a YouTube link. The thumbnail loads automatically and the title can be fetched.</span>
+        <span class="hint">YouTube fills in from the link. Facebook and Instagram are manual because Meta does not provide public video data.</span>
       </div>
       <div class="video-list" id="videoList"></div>
       <form class="video-form" id="videoForm">
@@ -180,11 +190,12 @@ details li{margin-bottom:6px}
           <button class="btn ghost small" id="cancelEdit" type="button" hidden>Cancel edit</button>
         </div>
         <div class="grid2">
-          <label class="span2">YouTube link
-            <div class="url-row">
-              <input id="vUrl" type="text" inputmode="url" placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=...">
-              <button class="btn ghost small" id="fetchBtn" type="button">Fetch title</button>
-            </div>
+          <label>Platform
+            <select id="vPlatform">
+              <option value="youtube">YouTube</option>
+              <option value="facebook">Facebook</option>
+              <option value="instagram">Instagram</option>
+            </select>
           </label>
           <label>Channel
             <select id="vChannel">
@@ -192,11 +203,18 @@ details li{margin-bottom:6px}
               <option value="sk">S K RAM</option>
             </select>
           </label>
+          <label class="span2"><span id="vUrlLabel">YouTube link</span>
+            <div class="url-row">
+              <input id="vUrl" type="text" inputmode="url" placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=...">
+              <button class="btn ghost small" id="fetchBtn" type="button">Fetch title</button>
+            </div>
+            <a class="mini-link" id="openPost" href="#" target="_blank" rel="noopener" hidden>Open the original post to check it &#8599;</a>
+          </label>
+          <label class="span2">Title
+            <input id="vTitle" type="text" placeholder="Fetched automatically for YouTube, or type it">
+          </label>
           <label>Duration <span style="text-transform:none;letter-spacing:0">(optional)</span>
             <input id="vDuration" type="text" placeholder="9:30">
-          </label>
-          <label>Title
-            <input id="vTitle" type="text" placeholder="Fetched automatically, or type it">
           </label>
           <label>Views
             <input id="vViews" type="number" min="0" step="1" placeholder="43000">
@@ -204,9 +222,23 @@ details li{margin-bottom:6px}
           <label>Published date
             <input id="vDate" type="date">
           </label>
+          <label class="span2" id="vThumbWrap" hidden>Thumbnail image URL <span style="text-transform:none;letter-spacing:0">(optional)</span>
+            <input id="vThumb" type="text" inputmode="url" placeholder="https://... (leave empty for a platform card)">
+          </label>
+          <div class="span2 claim-box" id="vClaimWrap" hidden>
+            <label class="check"><input id="vClaimed" type="checkbox"> This post has a copyright claim</label>
+            <p class="note">Meta does not expose copyright-claim status on public posts. Open the original post, check it yourself, then record the result here.</p>
+            <label id="vRecommendedWrap" hidden>Recommended title
+              <input id="vRecommended" type="text" placeholder="A safer title to show on this site">
+            </label>
+            <p class="note" id="vClaimHint">If claimed, a recommended title is required. The site shows it instead of the original title, and the card still opens the original post.</p>
+          </div>
         </div>
         <div class="preview" id="vPreview" hidden>
-          <img id="vPreviewImg" alt="" width="120" height="68">
+          <div class="preview-media">
+            <img id="vPreviewImg" alt="" width="120" height="68">
+            <span id="vPreviewPh" hidden>Platform post</span>
+          </div>
           <div><b id="vPreviewTitle">Thumbnail preview</b><span id="vPreviewMeta"></span></div>
         </div>
         <div class="form-actions">
@@ -338,6 +370,25 @@ details li{margin-bottom:6px}
     if(/^[A-Za-z0-9_-]{11}$/.test(u))return u;
     return '';
   }
+  var PLATFORMS={youtube:{label:'YouTube'},facebook:{label:'Facebook'},instagram:{label:'Instagram'}};
+  function platformLabel(p){return (PLATFORMS[p]||PLATFORMS.youtube).label}
+  function isSocialPost(p){return p==='facebook'||p==='instagram'}
+  function validPostUrl(p,u){
+    if(!u)return false;
+    try{
+      var x=new URL(String(u).trim());
+      if(x.protocol!=='https:'&&x.protocol!=='http:')return false;
+      var host=x.hostname.toLowerCase().replace(/^www\./,'');
+      if(p==='facebook')return host==='facebook.com'||host==='m.facebook.com'||host==='web.facebook.com'||host==='fb.watch'||host==='fb.me';
+      if(p==='instagram')return host==='instagram.com'||host==='instagr.am';
+    }catch(e){}
+    return false;
+  }
+  function channelLabel(k){return k==='sk'?'S K RAM':'Amma Media Channel'}
+  function videoThumb(v){
+    if(v.platform==='youtube')return v.id?thumbUrl(v.id):'';
+    return /^https?:\/\//i.test(v.thumb||'')?v.thumb:'';
+  }
   function b64ToUtf8(b64){
     var bin=atob(String(b64||'').replace(/\s/g,''));
     var bytes=new Uint8Array(bin.length);
@@ -384,9 +435,27 @@ details li{margin-bottom:6px}
       };
     });
     data.videos=Array.isArray(data.videos)?data.videos:[];
-    data.videos=data.videos.filter(function(v){return v&&v.id}).map(function(v){
-      return {id:String(v.id),title:String(v.title||'Untitled video'),channel:v.channel==='sk'?'sk':'amma',duration:String(v.duration||''),views:Number(v.views)||0,date:String(v.date||'')};
-    });
+    data.videos=data.videos.map(function(v){
+      if(!v)return null;
+      var platform=PLATFORMS[v.platform]?v.platform:'youtube';
+      var id=String(v.id||'').trim();
+      var url=String(v.url||'').trim();
+      if(platform==='youtube'){
+        if(!id&&url)id=parseYouTubeId(url);
+        if(!url&&id)url='https://www.youtube.com/watch?v='+id;
+        if(!id)return null;
+      }else if(!url){
+        return null;
+      }
+      var claimed=isSocialPost(platform)&&v.claimed===true;
+      return {
+        platform:platform,id:platform==='youtube'?id:'',url:url,
+        title:String(v.title||'Untitled video'),channel:v.channel==='sk'?'sk':'amma',
+        duration:String(v.duration||''),views:Number(v.views)||0,date:String(v.date||''),
+        thumb:platform==='youtube'?'':String(v.thumb||'').trim(),
+        claimed:claimed,recommendedTitle:claimed?String(v.recommendedTitle||'').trim():''
+      };
+    }).filter(Boolean);
     data.announcement=typeof data.announcement==='string'?data.announcement:'';
     data.updated=data.updated||new Date().toISOString().slice(0,10);
     data.version=Number(data.version)||1;
@@ -430,20 +499,39 @@ details li{margin-bottom:6px}
   function renderVideos(){
     var list=$('#videoList');list.textContent='';
     if(!state.content.videos.length){
-      var e=document.createElement('p');e.className='empty';e.textContent='No videos yet. Add the first one below.';
+      var e=document.createElement('p');e.className='empty';e.textContent='No videos yet. Add a YouTube, Facebook or Instagram link below.';
       list.appendChild(e);return;
     }
     state.content.videos.forEach(function(v,i){
+      var p=v.platform||'youtube';
       var row=document.createElement('div');row.className='video-row';
       var th=document.createElement('div');th.className='video-thumb';
-      var img=document.createElement('img');img.alt='';img.loading='lazy';img.src=thumbUrl(v.id);
-      img.onerror=function(){this.onerror=null;this.src=this.src.replace('/hqdefault.jpg','/mqdefault.jpg')};
-      th.appendChild(img);
+      var src=videoThumb(v);
+      if(src){
+        var img=document.createElement('img');img.alt='';img.loading='lazy';img.src=src;
+        img.onerror=function(){
+          if(p==='youtube'&&/hqdefault\.jpg$/.test(this.src)){this.src=this.src.replace('/hqdefault.jpg','/mqdefault.jpg');return}
+          this.onerror=null;
+          th.textContent='';th.className='video-thumb ph';th.textContent=platformLabel(p)+' post';
+        };
+        th.appendChild(img);
+      }else{
+        th.className='video-thumb ph';th.textContent=platformLabel(p)+' post';
+      }
       var info=document.createElement('div');info.className='video-info';
       var b=document.createElement('b');b.textContent=v.title||'Untitled video';
       var meta=document.createElement('span');
-      meta.textContent=(v.channel==='sk'?'S K RAM':'Amma Media Channel')+' \u00b7 '+(v.duration||'no duration')+' \u00b7 '+fmtViews(v.views)+' views \u00b7 '+fmtDate(v.date);
+      var bits=[platformLabel(p),channelLabel(v.channel)];
+      if(v.duration)bits.push(v.duration);
+      if(v.views)bits.push(fmtViews(v.views)+' views');
+      bits.push(fmtDate(v.date));
+      meta.textContent=bits.join(' \u00b7 ');
       info.appendChild(b);info.appendChild(meta);
+      if(v.claimed){
+        var claim=document.createElement('span');claim.className='claim-badge';
+        claim.textContent='Copyright claim \u00b7 site uses recommended title';
+        info.appendChild(claim);
+      }
       var actions=document.createElement('div');actions.className='video-actions';
       function addBtn(label,act,title,cls){
         var btn=document.createElement('button');btn.type='button';btn.className='icon-btn'+(cls?' '+cls:'');btn.textContent=label;btn.title=title;btn.setAttribute('data-act',act);btn.setAttribute('data-i',String(i));actions.appendChild(btn);
@@ -463,39 +551,75 @@ details li{margin-bottom:6px}
   function resetForm(){
     state.editing=-1;
     $('#videoForm').reset();
+    $('#vPlatform').value='youtube';
     $('#vChannel').value='amma';
     $('#formTitle').textContent='Add a video';
     $('#saveVideo').textContent='Add video';
     $('#cancelEdit').hidden=true;
     $('#vPreview').hidden=true;
     $('#videoMsg').textContent='';
+    updatePlatformFields();
   }
 
   function fillForm(v){
-    $('#vUrl').value='https://www.youtube.com/watch?v='+v.id;
+    var p=v.platform||'youtube';
+    $('#vPlatform').value=p;
     $('#vChannel').value=v.channel==='sk'?'sk':'amma';
+    $('#vUrl').value=p==='youtube'?('https://www.youtube.com/watch?v='+v.id):(v.url||'');
     $('#vTitle').value=v.title||'';
     $('#vDuration').value=v.duration||'';
     $('#vViews').value=v.views||'';
     $('#vDate').value=v.date||'';
+    $('#vThumb').value=v.thumb||'';
+    $('#vClaimed').checked=!!v.claimed;
+    $('#vRecommended').value=v.recommendedTitle||'';
+    updatePlatformFields();
     $('#vPreview').hidden=false;
-    $('#vPreviewImg').src=thumbUrl(v.id);
-    $('#vPreviewTitle').textContent=v.title||'Thumbnail preview';
-    $('#vPreviewMeta').textContent=(v.channel==='sk'?'S K RAM':'Amma Media Channel')+' \u00b7 '+fmtDate(v.date);
   }
 
-  function showPreview(id){
-    if(!id){$('#vPreview').hidden=true;return}
-    $('#vPreview').hidden=false;
-    $('#vPreviewImg').src=thumbUrl(id);
-    $('#vPreviewTitle').textContent=$('#vTitle').value.trim()||'Thumbnail preview';
-    $('#vPreviewMeta').textContent='youtube.com/watch?v='+id;
+  function updatePlatformFields(){
+    var p=$('#vPlatform').value,yt=p==='youtube';
+    $('#vUrlLabel').textContent=yt?'YouTube link':platformLabel(p)+' post link';
+    $('#vUrl').placeholder=yt?'https://youtu.be/... or https://www.youtube.com/watch?v=...':'https://www.'+p+'.com/...';
+    $('#fetchBtn').hidden=!yt;
+    $('#vThumbWrap').hidden=yt;
+    $('#vClaimWrap').hidden=yt;
+    $('#vRecommendedWrap').hidden=yt||!$('#vClaimed').checked;
+    $('#vTitle').placeholder=yt?'Fetched automatically for YouTube, or type it':'Type the title shown on the post';
+    updatePreview();
+  }
+
+  function updatePreview(){
+    var p=$('#vPlatform').value,yt=p==='youtube';
+    var url=$('#vUrl').value.trim();
+    var id=yt?parseYouTubeId(url):'';
+    var src=yt?(id?thumbUrl(id):''):(/^https?:\/\//i.test($('#vThumb').value.trim())?$('#vThumb').value.trim():'');
+    var title=$('#vTitle').value.trim();
+    if(!yt&&$('#vClaimed').checked&&$('#vRecommended').value.trim())title=$('#vRecommended').value.trim();
+    var hasThumb=!!src;
+    $('#vPreview').hidden=!(url||title||hasThumb);
+    var img=$('#vPreviewImg'),ph=$('#vPreviewPh');
+    img.hidden=!hasThumb;ph.hidden=hasThumb;
+    if(hasThumb){
+      img.onerror=function(){img.hidden=true;ph.hidden=false};
+      if(img.getAttribute('src')!==src)img.src=src;
+    }else{
+      img.removeAttribute('src');
+    }
+    ph.textContent=platformLabel(p)+' post';
+    $('#vPreviewTitle').textContent=title||'Thumbnail preview';
+    var bits=[platformLabel(p),channelLabel($('#vChannel').value)];
+    if($('#vDate').value)bits.push(fmtDate($('#vDate').value));
+    $('#vPreviewMeta').textContent=bits.join(' \u00b7 ');
+    var open=$('#openPost');
+    if(!yt&&validPostUrl(p,url)){open.href=url;open.hidden=false}else{open.hidden=true;open.removeAttribute('href')}
   }
 
   async function fetchInfo(){
+    if($('#vPlatform').value!=='youtube'){$('#videoMsg').textContent='Title fetching is only available for YouTube.';return}
     var id=parseYouTubeId($('#vUrl').value);
     if(!id){$('#videoMsg').textContent='That does not look like a YouTube link.';return}
-    showPreview(id);
+    updatePreview();
     $('#videoMsg').textContent='Fetching title\u2026';
     try{
       var res=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));
@@ -503,7 +627,7 @@ details li{margin-bottom:6px}
       var j=await res.json();
       if(j.title){
         $('#vTitle').value=j.title;
-        $('#vPreviewTitle').textContent=j.title;
+        updatePreview();
         $('#videoMsg').textContent='Title fetched. Add duration, views and date, then save.';
       }else{
         $('#videoMsg').textContent='No title returned. Type it manually.';
@@ -723,27 +847,51 @@ details li{margin-bottom:6px}
     else if(act==='del')deleteVideo(i);
   });
 
-  $('#vUrl').addEventListener('input',function(){
-    var id=parseYouTubeId(this.value);
-    if(id)showPreview(id);else $('#vPreview').hidden=true;
+  $('#vPlatform').addEventListener('change',function(){
     $('#videoMsg').textContent='';
+    updatePlatformFields();
   });
-  $('#vTitle').addEventListener('input',function(){
-    if(!$('#vPreview').hidden)$('#vPreviewTitle').textContent=this.value.trim()||'Thumbnail preview';
+  $('#vUrl').addEventListener('input',function(){
+    $('#videoMsg').textContent='';
+    updatePreview();
   });
+  $('#vTitle').addEventListener('input',updatePreview);
+  $('#vThumb').addEventListener('input',updatePreview);
+  $('#vDate').addEventListener('change',updatePreview);
+  $('#vChannel').addEventListener('change',updatePreview);
+  $('#vClaimed').addEventListener('change',function(){
+    $('#vRecommendedWrap').hidden=!this.checked;
+    if(this.checked)$('#vRecommended').focus();
+    updatePreview();
+  });
+  $('#vRecommended').addEventListener('input',updatePreview);
   $('#fetchBtn').addEventListener('click',fetchInfo);
   $('#cancelEdit').addEventListener('click',resetForm);
 
   $('#videoForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var id=parseYouTubeId($('#vUrl').value);
-    if(!id){$('#videoMsg').textContent='Paste a valid YouTube link first.';return}
+    var p=$('#vPlatform').value;
+    var url=$('#vUrl').value.trim();
+    var id='';
+    if(p==='youtube'){
+      id=parseYouTubeId(url);
+      if(!id){$('#videoMsg').textContent='Paste a valid YouTube link first.';return}
+      url='https://www.youtube.com/watch?v='+id;
+    }else if(!validPostUrl(p,url)){
+      $('#videoMsg').textContent='Paste a valid '+platformLabel(p)+' post link first.';
+      return;
+    }
     var title=$('#vTitle').value.trim();
     if(!title){$('#videoMsg').textContent='Add a title, or click Fetch title.';return}
+    var claimed=isSocialPost(p)&&$('#vClaimed').checked;
+    var recommended=claimed?$('#vRecommended').value.trim():'';
+    if(claimed&&!recommended){$('#videoMsg').textContent='This post is marked as claimed. Add a recommended title to show on the site.';return}
+    var thumb=p==='youtube'?'':$('#vThumb').value.trim();
+    if(thumb&&!/^https?:\/\//i.test(thumb)){$('#videoMsg').textContent='The thumbnail URL must start with http:// or https://.';return}
     var video={
-      id:id,title:title,channel:$('#vChannel').value==='sk'?'sk':'amma',
+      platform:p,id:id,url:url,title:title,channel:$('#vChannel').value==='sk'?'sk':'amma',
       duration:$('#vDuration').value.trim(),views:Math.max(0,Number($('#vViews').value)||0),
-      date:$('#vDate').value||''
+      date:$('#vDate').value||'',thumb:thumb,claimed:claimed,recommendedTitle:recommended
     };
     if(state.editing>=0){
       state.content.videos[state.editing]=video;

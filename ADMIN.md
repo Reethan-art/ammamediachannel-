@@ -4,14 +4,33 @@ The site has a private editor at:
 
 **https://reethan-art.github.io/ammamediachannel-/admin.html**
 
-It is not linked in the site menu and is marked `noindex`. It can only save with a GitHub token, so visitors cannot change anything.
+It is marked `noindex`. It can only save with a GitHub token, so visitors cannot change anything.
 
 ## What you can edit
 
 - **Subscriber and video counts** for Amma Media Channel and S K RAM. One edit updates the hero stats, the two channel cards, and the Follow section.
-- **Latest videos**: paste a YouTube link, fetch the title automatically, add duration / views / date, then reorder or delete.
+- **Latest videos** from YouTube, Facebook and Instagram. The public site shows one grid with platform tabs: **All**, **YouTube**, **Facebook**, **Instagram**.
 - **Announcement bar**: optional text under the header. Leave it empty to hide it.
 - **Publish**: commits `content.json` to GitHub. GitHub Pages rebuilds in about a minute.
+
+## Adding a YouTube video
+
+1. Choose **YouTube** as the platform.
+2. Paste the video link and click **Fetch title**.
+3. Check the title, add duration / views / date, then save.
+4. The thumbnail comes from YouTube automatically.
+
+## Adding a Facebook or Instagram post
+
+Facebook and Instagram do not provide public APIs for video details, thumbnails, or copyright-claim status. These entries are manual.
+
+1. Choose **Facebook** or **Instagram** as the platform.
+2. Paste the original post link. Use the **Open the original post** link to check it.
+3. Type the title, optional thumbnail URL, and date. The card always opens the original post; it does not embed the video.
+4. If the post has a **copyright claim**, tick the claim box and add a **recommended title**. The public card will show the recommended title instead of the original title. The claim box is a manual record, not an automatic detection.
+5. Save, then publish.
+
+The site supports up to 12 video entries in total. Use the arrow buttons to reorder them.
 
 ## One-time setup
 

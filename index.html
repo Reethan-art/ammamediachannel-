@@ -408,13 +408,28 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
 @media (max-width:560px){.links{display:none}}
 
 /* latest uploads (filled from content.json by the admin) */
+.latest-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.latest-tab{appearance:none;background:transparent;border:1px solid var(--line);color:var(--bone-dim);font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:8px 13px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.latest-tab:hover{color:var(--bone);border-color:var(--bone-dim)}
+.latest-tab[aria-pressed="true"]{background:var(--bone);border-color:var(--bone);color:var(--ink)}
+.latest-count{opacity:.6;margin-left:4px}
 .latest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
 .latest-card{display:grid;background:var(--ink-2);border:1px solid var(--line);text-decoration:none;color:inherit;min-width:0;transition:border-color .2s,transform .2s}
 .latest-card:hover{border-color:var(--blood);transform:translateY(-3px)}
 .latest-card.fam:hover{border-color:var(--warm)}
+.latest-card[data-platform="facebook"]:hover{border-color:#4267b2}
+.latest-card[data-platform="instagram"]:hover{border-color:#c13584}
 .latest-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--ink-3);border-bottom:1px solid var(--line)}
 .latest-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
 .latest-card:hover .latest-thumb img{transform:scale(1.05)}
+.latest-thumb.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;background:radial-gradient(circle at 50% 30%,var(--ink-3),var(--ink));padding:20px}
+.latest-thumb.ph.facebook{background:linear-gradient(135deg,#17243b,var(--ink))}
+.latest-thumb.ph.instagram{background:linear-gradient(135deg,#2d1424,var(--ink))}
+.latest-thumb.ph b{font-family:var(--display);font-size:1.45rem;line-height:1;color:var(--bone)}
+.latest-thumb.ph .latest-ph-note{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--bone-dim)}
+.latest-plat{position:absolute;left:8px;top:8px;z-index:2;font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(10,9,12,.9);border:1px solid var(--line);padding:3px 7px;color:var(--candle)}
+.latest-plat.facebook{color:#9db9f5;border-color:#365899}
+.latest-plat.instagram{color:#f0a3c8;border-color:#8e3b63}
 .latest-dur{position:absolute;right:8px;bottom:8px;font-family:var(--mono);font-size:.72rem;background:rgba(10,9,12,.9);border:1px solid var(--line);padding:2px 7px;color:var(--bone)}
 .latest-body{padding:16px;display:grid;gap:6px;align-content:start}
 .latest-ch{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--candle)}
@@ -422,6 +437,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
 .latest-body h3{font-size:1.12rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .latest-meta{font-family:var(--mono);font-size:.72rem;color:var(--bone-dim)}
 .latest-more{display:flex;justify-content:center;margin-top:24px}
+.latest-empty{border:1px dashed var(--line);padding:24px;text-align:center;color:var(--bone-dim);font-size:.9rem;margin:0}
 @media (max-width:560px){.latest-grid{grid-template-columns:1fr}}
 
 /* owner announcement, only visible when content.json has text */
@@ -541,11 +557,18 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
 <section id="latest" hidden>
   <div class="wrap">
     <div class="sec-head">
-      <span class="tag">Fresh from both channels</span>
+      <span class="tag">Fresh from every channel</span>
       <h2>Latest uploads.</h2>
-      <p>The newest videos, updated by the channel owner.</p>
+      <p>The newest videos from YouTube, Facebook and Instagram, updated by the owner.</p>
+    </div>
+    <div class="latest-tabs" id="latest-tabs" role="group" aria-label="Filter latest uploads by platform">
+      <button class="latest-tab" type="button" data-platform="all" aria-pressed="true" aria-controls="latest-grid">All <span class="latest-count" data-count="all">0</span></button>
+      <button class="latest-tab" type="button" data-platform="youtube" aria-pressed="false" aria-controls="latest-grid">YouTube <span class="latest-count" data-count="youtube">0</span></button>
+      <button class="latest-tab" type="button" data-platform="facebook" aria-pressed="false" aria-controls="latest-grid">Facebook <span class="latest-count" data-count="facebook">0</span></button>
+      <button class="latest-tab" type="button" data-platform="instagram" aria-pressed="false" aria-controls="latest-grid">Instagram <span class="latest-count" data-count="instagram">0</span></button>
     </div>
     <div class="latest-grid" id="latest-grid"></div>
+    <p class="latest-empty" id="latest-empty" hidden>No uploads in this tab yet.</p>
     <div class="latest-more"><a class="btn ghost" href="https://www.youtube.com/@ammamediachannel/videos" target="_blank" rel="noopener">See all on YouTube</a></div>
   </div>
 </section>
@@ -1148,28 +1171,87 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
     var hd=a.querySelector('.hd');
     if(hd&&ch.subscribers)hd.textContent=(ch.handle||'')+' \u00b7 '+fmtSubs(ch.subscribers)+' subscribers';
   }
+  var latestFilter='all';
+  function latestPlatform(v){return v&&(v.platform==='facebook'||v.platform==='instagram')?v.platform:'youtube'}
+  function latestPlatformLabel(p){return p==='facebook'?'Facebook':p==='instagram'?'Instagram':'YouTube'}
+  function latestTitle(v){return v.claimed&&v.recommendedTitle?v.recommendedTitle:(v.title||'Untitled video')}
+  function latestHref(v,p){
+    if(p==='youtube')return v.id?'https://www.youtube.com/watch?v='+encodeURIComponent(v.id):'';
+    return /^https?:\/\//i.test(v.url||'')?v.url:'';
+  }
+  function latestThumbUrl(v,p){
+    if(p==='youtube')return v.id?'https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/hqdefault.jpg':'';
+    return /^https?:\/\//i.test(v.thumb||'')?v.thumb:'';
+  }
+  function addLatestPlaceholder(th,p){
+    th.classList.add('ph');
+    if(p!=='youtube')th.classList.add(p);
+    var b=document.createElement('b');b.textContent=latestPlatformLabel(p);
+    var s=document.createElement('span');s.className='latest-ph-note';s.textContent='Open original post';
+    th.appendChild(b);th.appendChild(s);
+  }
+  function makeLatestThumb(v,p){
+    var th=document.createElement('div');th.className='latest-thumb';
+    var src=latestThumbUrl(v,p);
+    if(src){
+      var img=document.createElement('img');
+      img.loading='lazy';img.alt='';img.width=480;img.height=270;img.src=src;
+      img.onerror=function(){
+        if(p==='youtube'&&/hqdefault\.jpg$/.test(this.src)){this.src=this.src.replace('/hqdefault.jpg','/mqdefault.jpg');return}
+        this.onerror=null;this.style.display='none';
+        if(!th.querySelector('b'))addLatestPlaceholder(th,p);
+      };
+      th.appendChild(img);
+    }else{
+      addLatestPlaceholder(th,p);
+    }
+    return th;
+  }
+  function setLatestCounts(counts){
+    ['all','youtube','facebook','instagram'].forEach(function(k){
+      var el=document.querySelector('.latest-count[data-count="'+k+'"]');
+      if(el)el.textContent=String(counts[k]||0);
+    });
+  }
+  function setLatestFilter(p){
+    latestFilter=p||'all';
+    var tabs=document.querySelectorAll('#latest-tabs .latest-tab');
+    for(var i=0;i<tabs.length;i++)tabs[i].setAttribute('aria-pressed',tabs[i].getAttribute('data-platform')===latestFilter?'true':'false');
+    var cards=document.querySelectorAll('#latest-grid .latest-card'),shown=0;
+    for(var j=0;j<cards.length;j++){
+      var show=latestFilter==='all'||cards[j].getAttribute('data-platform')===latestFilter;
+      cards[j].hidden=!show;
+      if(show)shown++;
+    }
+    var empty=document.getElementById('latest-empty');
+    if(empty){
+      empty.hidden=shown>0;
+      empty.textContent=latestFilter==='all'?'No uploads yet.':'No '+latestPlatformLabel(latestFilter)+' uploads yet.';
+    }
+  }
   function renderVideos(videos){
     var sec=document.getElementById('latest'),grid=document.getElementById('latest-grid');
     if(!sec||!grid)return;
-    if(!videos||!videos.length){sec.hidden=true;return}
+    videos=Array.isArray(videos)?videos:[];
+    if(!videos.length){sec.hidden=true;return}
     grid.textContent='';
+    var counts={all:0,youtube:0,facebook:0,instagram:0};
     for(var i=0;i<videos.length;i++){
-      var v=videos[i],id=v&&v.id;
-      if(!id)continue;
+      var v=videos[i]||{};
+      var p=latestPlatform(v);
+      var href=latestHref(v,p);
+      if(!href)continue;
       var a=document.createElement('a');
       a.className='latest-card'+(v.channel==='sk'?' fam':'');
-      a.href='https://www.youtube.com/watch?v='+encodeURIComponent(id);
-      a.target='_blank';a.rel='noopener';
-      var th=document.createElement('div');th.className='latest-thumb';
-      var img=document.createElement('img');
-      img.loading='lazy';img.alt='';img.width=480;img.height=270;
-      img.src='https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg';
-      img.onerror=function(){this.onerror=null;this.src=this.src.replace('/hqdefault.jpg','/mqdefault.jpg')};
-      th.appendChild(img);
+      a.setAttribute('data-platform',p);
+      a.href=href;a.target='_blank';a.rel='noopener';
+      a.setAttribute('aria-label',latestTitle(v)+' on '+latestPlatformLabel(p));
+      var th=makeLatestThumb(v,p);
+      var plat=document.createElement('span');plat.className='latest-plat'+(p==='youtube'?'':' '+p);plat.textContent=latestPlatformLabel(p);th.appendChild(plat);
       if(v.duration){var du=document.createElement('span');du.className='latest-dur';du.textContent=v.duration;th.appendChild(du)}
       var body=document.createElement('div');body.className='latest-body';
-      var chn=document.createElement('span');chn.className='latest-ch';chn.textContent=v.channel==='sk'?'S K RAM':'Amma Media Channel';
-      var h3=document.createElement('h3');h3.textContent=v.title||'Untitled video';
+      var chn=document.createElement('span');chn.className='latest-ch';chn.textContent=latestPlatformLabel(p)+' \u00b7 '+(v.channel==='sk'?'S K RAM':'Amma Media Channel');
+      var h3=document.createElement('h3');h3.textContent=latestTitle(v);
       var meta=document.createElement('span');meta.className='latest-meta';
       var bits=[];
       if(v.views)bits.push(fmtViews(v.views)+' views');
@@ -1178,9 +1260,18 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-betw
       body.appendChild(chn);body.appendChild(h3);body.appendChild(meta);
       a.appendChild(th);a.appendChild(body);
       grid.appendChild(a);
+      counts.all++;counts[p]++;
     }
     sec.hidden=!grid.children.length;
+    setLatestCounts(counts);
+    setLatestFilter(latestFilter);
   }
+  (function(){
+    var tabs=document.querySelectorAll('#latest-tabs .latest-tab');
+    for(var i=0;i<tabs.length;i++){
+      tabs[i].addEventListener('click',function(){setLatestFilter(this.getAttribute('data-platform'))});
+    }
+  })();
   function apply(d){
     if(!d)return;
     var ch=d.channels||{},amma=ch.amma,sk=ch.sk;
