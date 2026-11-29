@@ -17,7 +17,7 @@ It is marked `noindex`. It can only save with a GitHub token, so visitors cannot
 
 1. Choose **YouTube** as the platform.
 2. Paste the video link and click **Fetch title**.
-3. Check the title, add duration / views / date, then save.
+3. Check the title, add duration / date, then save. You can leave views at `0`; YouTube views sync automatically after publishing.
 4. The thumbnail comes from YouTube automatically.
 
 ## Adding a Facebook or Instagram post
@@ -47,7 +47,7 @@ The site supports up to 12 video entries in total. Use the arrow buttons to reor
 
 The token is kept in the browser tab only (`sessionStorage`). It is never written to the site or the repository. If it leaks, revoke it on GitHub.
 
-### 2. YouTube API key for automatic subscriber counts
+### 2. YouTube API key for automatic subscriber counts and video views
 
 1. Open <https://console.cloud.google.com/apis/library/youtube.googleapis.com> and enable **YouTube Data API v3**.
 2. Go to **APIs & Services → Credentials → Create credentials → API key**.
@@ -56,9 +56,9 @@ The token is kept in the browser tab only (`sessionStorage`). It is never writte
 5. Add a repository secret named `YT_API_KEY` with the API key as its value.
 6. Open the **Actions** tab → **Update YouTube stats** → **Run workflow** once.
 
-The workflow runs every 6 hours, reads the live subscriber and video counts, updates `content.json`, and commits the change. The API key stays in repository secrets and is never sent to the browser.
+The workflow runs every 6 hours, reads the live subscriber counts, channel totals, and views for the YouTube videos in **Latest uploads**, updates `content.json`, and commits the change. The API key stays in repository secrets and is never sent to the browser.
 
-Without the secret, the workflow skips quietly. You can still edit the numbers by hand in the admin page.
+Facebook and Instagram views cannot be read automatically, so those stay manual. Without the secret, the workflow skips quietly; you can still edit all numbers by hand in the admin page.
 
 GitHub pauses scheduled workflows after 60 days without repository activity. Publishing from the admin page counts as activity; if the schedule ever stops, open the Actions tab and enable it again.
 

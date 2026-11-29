@@ -8,41 +8,70 @@ if (!KEY) {
 
 const file = new URL('../content.json', import.meta.url);
 const data = JSON.parse(await readFile(file, 'utf8'));
-
+const videos = Array.isArray(data.videos) ? data.videos : [];
 const channels = Object.entries(data.channels || {}).filter(([, c]) => c && c.channelId);
-if (!channels.length) {
-  console.log('No channelId values in content.json. Nothing to do.');
+const videoIds = [...new Set(
+  videos
+    .filter((v) => v && (v.platform || 'youtube') === 'youtube' && v.id)
+    .map((v) => String(v.id)),
+)];
+
+if (!channels.length && !videoIds.length) {
+  console.log('No YouTube channel or video IDs in content.json. Nothing to do.');
   process.exit(0);
 }
 
-const ids = channels.map(([, c]) => c.channelId).join(',');
-const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${encodeURIComponent(ids)}&key=${encodeURIComponent(KEY)}`;
-const res = await fetch(url);
-
-if (!res.ok) {
-  const body = await res.text();
-  throw new Error(`YouTube API ${res.status}: ${body.slice(0, 400)}`);
-}
-
-const json = await res.json();
 let changed = false;
 
-for (const item of json.items || []) {
-  const found = channels.find(([, c]) => c.channelId === item.id);
-  if (!found) continue;
-  const channel = found[1];
-  const subscribers = Number(item.statistics?.subscriberCount);
-  const videos = Number(item.statistics?.videoCount);
-
-  if (Number.isFinite(subscribers) && subscribers > 0 && channel.subscribers !== subscribers) {
-    channel.subscribers = subscribers;
-    changed = true;
-    console.log(`${channel.name}: ${subscribers} subscribers`);
+async function getJson(url, label) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`${label} ${res.status}: ${body.slice(0, 400)}`);
   }
-  if (Number.isFinite(videos) && videos > 0 && channel.videos !== videos) {
-    channel.videos = videos;
-    changed = true;
-    console.log(`${channel.name}: ${videos} videos`);
+  return res.json();
+}
+
+if (channels.length) {
+  const ids = channels.map(([, c]) => c.channelId).join(',');
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${encodeURIComponent(ids)}&key=${encodeURIComponent(KEY)}`;
+  const json = await getJson(url, 'YouTube channels API');
+
+  for (const item of json.items || []) {
+    const found = channels.find(([, c]) => c.channelId === item.id);
+    if (!found) continue;
+    const channel = found[1];
+    const subscribers = Number(item.statistics?.subscriberCount);
+    const videoCount = Number(item.statistics?.videoCount);
+
+    if (Number.isFinite(subscribers) && subscribers > 0 && channel.subscribers !== subscribers) {
+      channel.subscribers = subscribers;
+      changed = true;
+      console.log(`${channel.name}: ${subscribers} subscribers`);
+    }
+    if (Number.isFinite(videoCount) && videoCount > 0 && channel.videos !== videoCount) {
+      channel.videos = videoCount;
+      changed = true;
+      console.log(`${channel.name}: ${videoCount} videos`);
+    }
+  }
+}
+
+if (videoIds.length) {
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${encodeURIComponent(videoIds.join(','))}&key=${encodeURIComponent(KEY)}`;
+  const json = await getJson(url, 'YouTube videos API');
+  const byId = new Map((json.items || []).map((item) => [item.id, item]));
+
+  for (const video of videos) {
+    if (!video || (video.platform || 'youtube') !== 'youtube' || !video.id) continue;
+    const item = byId.get(String(video.id));
+    if (!item) continue;
+    const views = Number(item.statistics?.viewCount);
+    if (Number.isFinite(views) && views >= 0 && video.views !== views) {
+      video.views = views;
+      changed = true;
+      console.log(`${video.title || video.id}: ${views} views`);
+    }
   }
 }
 

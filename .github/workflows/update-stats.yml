@@ -20,7 +20,7 @@ jobs:
       # This workflow intentionally uses no marketplace actions.
       # The repository policy only allows actions owned by Reethan-art,
       # so checkout and setup-node are replaced with plain shell commands.
-      - name: Read live counts, commit and push
+      - name: Read live counts and video views, commit and push
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -39,7 +39,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Auto-update YouTube subscriber counts"
+          git commit -m "Auto-update YouTube stats and video views"
           for i in 1 2 3; do
             if git push origin HEAD:main; then
               echo "Pushed updated stats."

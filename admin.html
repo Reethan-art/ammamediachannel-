@@ -234,6 +234,7 @@ details li{margin-bottom:6px}
             <p class="note" id="vClaimHint">If claimed, a recommended title is required. The site shows it instead of the original title, and the card still opens the original post.</p>
           </div>
         </div>
+        <p class="note" id="vViewsHint" style="margin-top:12px">YouTube views sync automatically from the video link after publishing. Facebook and Instagram views are manual.</p>
         <div class="preview" id="vPreview" hidden>
           <div class="preview-media">
             <img id="vPreviewImg" alt="" width="120" height="68">
@@ -261,10 +262,10 @@ details li{margin-bottom:6px}
 
     <section class="panel">
       <div class="panel-head">
-        <div><span class="tag">Automation</span><h2>Subscriber auto-update</h2></div>
+        <div><span class="tag">Automation</span><h2>YouTube auto-update</h2></div>
         <span class="pill" id="syncState">Checking&hellip;</span>
       </div>
-      <p>GitHub Actions asks the YouTube Data API for live subscriber and video counts every 6 hours, then updates <code>content.json</code> and publishes it. The API key stays in repository secrets, never in this page or the public site.</p>
+      <p>GitHub Actions asks the YouTube Data API for live subscriber counts, channel totals, and views for the YouTube videos in <b>Latest uploads</b> every 6 hours. It updates <code>content.json</code> and publishes it. The API key stays in repository secrets, never in this page or the public site.</p>
       <div class="sync-row">
         <button class="btn" id="syncBtn" type="button">Sync now</button>
         <a class="btn ghost" id="actionsLink" href="https://github.com/Reethan-art/ammamediachannel-/actions/workflows/update-stats.yml" target="_blank" rel="noopener">Open Actions</a>
@@ -279,7 +280,7 @@ details li{margin-bottom:6px}
           <li>Open <a href="https://github.com/Reethan-art/ammamediachannel-/settings/secrets/actions" target="_blank" rel="noopener">repository Actions secrets</a> and add a secret named <code>YT_API_KEY</code> with the key as its value.</li>
           <li>Run the workflow once from the Actions tab, or click <b>Sync now</b> above.</li>
         </ol>
-        <p class="note" style="margin-top:10px">Without the secret the workflow skips quietly. With it, subscriber and video counts stay current automatically. GitHub pauses scheduled workflows after 60 days without repository activity; publishing from this page counts as activity.</p>
+        <p class="note" style="margin-top:10px">Without the secret the workflow skips quietly. With it, subscriber counts, channel totals and YouTube video views stay current automatically. GitHub pauses scheduled workflows after 60 days without repository activity; publishing from this page counts as activity.</p>
       </details>
     </section>
 
@@ -586,6 +587,10 @@ details li{margin-bottom:6px}
     $('#vClaimWrap').hidden=yt;
     $('#vRecommendedWrap').hidden=yt||!$('#vClaimed').checked;
     $('#vTitle').placeholder=yt?'Fetched automatically for YouTube, or type it':'Type the title shown on the post';
+    $('#vViews').placeholder=yt?'0 (auto-syncs)':'0 (optional)';
+    $('#vViewsHint').textContent=yt
+      ?'YouTube views sync automatically from the video link after publishing. You can leave this at 0.'
+      :'Facebook and Instagram do not provide public view counts. Enter them manually if you want to show them.';
     updatePreview();
   }
 
@@ -628,7 +633,7 @@ details li{margin-bottom:6px}
       if(j.title){
         $('#vTitle').value=j.title;
         updatePreview();
-        $('#videoMsg').textContent='Title fetched. Add duration, views and date, then save.';
+        $('#videoMsg').textContent='Title fetched. Add duration and date, then save. Views sync automatically after publishing.';
       }else{
         $('#videoMsg').textContent='No title returned. Type it manually.';
       }
@@ -792,7 +797,7 @@ details li{margin-bottom:6px}
     var btn=$('#syncBtn');btn.disabled=true;btn.textContent='Starting\u2026';
     try{
       await repoApi('/actions/workflows/update-stats.yml/dispatches',{method:'POST',body:{ref:BRANCH}});
-      $('#syncMsg').textContent='Sync started. It takes about a minute. Reload this page to see the new counts.';
+      $('#syncMsg').textContent='Sync started. It updates subscriber counts and YouTube video views, then commits the change. Reload this page in about a minute.';
       toast('Sync started.');
       setTimeout(loadWorkflowStatus,8000);
     }catch(e){
